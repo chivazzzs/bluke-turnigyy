@@ -1,5 +1,6 @@
 package dev.arnv.bluke.ui
 
+import dev.arnv.bluke.bluetooth.UsbBridge
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
@@ -763,6 +764,27 @@ fun GamepadView(
                         Icon(Icons.Default.SportsEsports, "Consoles", tint = Color.White, modifier = Modifier.size(11.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(config.name, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    // USB (PC helper) toggle
+                    var usbOn by remember { mutableStateOf(UsbBridge.enabled) }
+                    Box(
+                        modifier = Modifier
+                            .height(28.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color.White.copy(alpha = if (usbOn) 0.4f else 0.15f))
+                            .clickable {
+                                UsbBridge.setEnabled(!usbOn)
+                                usbOn = UsbBridge.enabled
+                                transmitGamepadState(true)
+                                triggerVibration(15)
+                            }
+                            .padding(horizontal = 8.dp)
+                            .testTag("usb_toggle"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(if (usbOn) "USB ON" else "USB OFF", color = Color.White,
+                            fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
 
                     // Vibration toggle

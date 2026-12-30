@@ -1673,6 +1673,8 @@ class BluetoothKeyboardManager(private val context: Context) {
         rightXFloat: Float,
         rightYFloat: Float
     ) {
+        UsbBridge.publish(buttonMask, dpadMask, leftXFloat, leftYFloat, rightXFloat, rightYFloat,
+            gamepadRestingLeftY)
         // Never encode Android buttons against a desktop descriptor while switching profiles.
         if (switchingGamepadDescriptor) return
         if (registeredGamepadMode?.let {
@@ -1680,13 +1682,14 @@ class BluetoothKeyboardManager(private val context: Context) {
             } != false) return
         val dev = _connectedDevice.value
         if (dev != null) {
+            val usb = UsbBridge.connected
             val report = buildGamepadReport(
-                buttonMask,
-                dpadMask,
-                leftXFloat,
-                leftYFloat,
-                rightXFloat,
-                rightYFloat,
+                if (usb) 0 else buttonMask,
+                if (usb) 0 else dpadMask,
+                if (usb) 0f else leftXFloat,
+                if (usb) gamepadRestingLeftY else leftYFloat,
+                if (usb) 0f else rightXFloat,
+                if (usb) 0f else rightYFloat,
                 gamepadDpadOutputMode,
             )
             submitReport(dev, 3, report) // Gamepad report ID is 3
@@ -1709,6 +1712,7 @@ class BluetoothKeyboardManager(private val context: Context) {
     fun releaseAllInputs() {
         connectionEpoch.incrementAndGet() // Discard held-input reports that have not been sent yet.
         resetKeyboardState()
+        UsbBridge.publish(0, 0, 0f, gamepadRestingLeftY, 0f, 0f, gamepadRestingLeftY)
         val device = _connectedDevice.value ?: return
         submitReport(device, reportId, ByteArray(8))
         sendMouseReport(0, 0, 0, 0)
